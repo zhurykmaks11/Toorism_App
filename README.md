@@ -12,7 +12,96 @@
 | №6 | Annotations | `lab6-web-security` |
 | №7 | Access testing | `lab7-web-security` |
 | №8 | JWT | `lab8-web-security` |
-| **№9** | **JWT Impl** | **`lab9-web-security`** |
+| №9 | JWT Impl | `lab9-web-security` |
+| **№10** | **JWT Audit** | **`lab10-web-security`** |
+
+---
+
+## Що зроблено в лабораторній №10: JWT Audit
+
+Кожен запит до API тепер **зберігається в журналі аудиту** (таблиця `audit_log`), і цей журнал можна отримати запитами з JWT-токеном.
+
+### Що записується
+
+`AuditLogFilter` (лаба №4 писала лише в консоль) тепер ще й зберігає кожен запит до `/api/**` у базу через `AuditService`:
+
+| Поле | Приклад | Опис |
+|---|---|---|
+| `id` | `42` | номер запису |
+| `username` | `admin` | хто виконав запит (логін із JWT / Basic Auth або `anonymous`) |
+| `method` | `DELETE` | HTTP-метод |
+| `path` | `/api/trips/1` | адреса разом із параметрами |
+| `status` | `403` | код відповіді |
+| `authType` | `JWT` | спосіб входу: `JWT`, `BASIC` або `NONE` |
+| `durationMs` | `4` | час обробки, мс |
+| `createdAt` | `2026-11-30T16:10:05` | коли виконано |
+
+Пароль і сам токен **не зберігаються**. Таблицю створює міграція `V4__create_audit_log.sql`.
+
+### API журналу аудиту
+
+| Маршрут | Доступ | Що повертає |
+|---|---|---|
+| `GET /api/audit` | ADMIN, SUPERADMIN | усі записи, новіші першими (до 50, `?limit=` до 200) |
+| `GET /api/audit?username=admin` | ADMIN, SUPERADMIN | записи одного користувача |
+| `GET /api/audit?status=403` | ADMIN, SUPERADMIN | записи з певним кодом відповіді (також `?method=DELETE`) |
+| `GET /api/audit/{id}` | ADMIN, SUPERADMIN | один запис |
+| `GET /api/audit/me` | будь-хто з токеном | лише власні записи |
+
+Доступ задано анотаціями `@PreAuthorize` в `AuditController`. Користувач з роллю USER, що звертається до `/api/audit`, отримує **403** з поясненням.
+
+Приклад відповіді `GET /api/audit?status=403`:
+```json
+[
+  {
+    "id": 7,
+    "username": "admin",
+    "method": "DELETE",
+    "path": "/api/trips/1",
+    "status": 403,
+    "authType": "JWT",
+    "durationMs": 4,
+    "createdAt": "2026-11-30T16:10:05.123"
+  }
+]
+```
+
+### 5 запитів у Postman
+
+Колекція: **`postman/Travel-Planner-JWT-Audit.postman_collection.json`**
+1. **«Вхід»** отримує токени `user`, `admin`, `superadmin`.
+2. **«Підготовка»** містить кілька дій різних ролей, щоб у журналі були записи, зокрема заборонені (403).
+3. **«Запити аудиту»**: 5 запитів з JWT (*Authorization → Bearer Token*):
+
+| № | Токен | Запит | Очікується | Що показує |
+|---|---|---|---|---|
+| 1 | superadmin | `GET /api/audit` | 200 | увесь журнал аудиту |
+| 2 | superadmin | `GET /api/audit?username=admin` | 200 | дії конкретного користувача |
+| 3 | admin | `GET /api/audit?status=403` | 200 | усі заборонені спроби доступу |
+| 4 | user | `GET /api/audit/me` | 200 | користувач бачить лише свої записи |
+| 5 | user | `GET /api/audit` | **403** | звичайний користувач не бачить чужий журнал |
+
+### Скріншоти
+
+**1. superadmin: `GET /api/audit` → 200** (увесь журнал аудиту)
+
+![1](screenshots/lab10/01.png)
+
+**2. superadmin: `GET /api/audit?username=admin` → 200** (лише дії admin)
+
+![2](screenshots/lab10/02.png)
+
+**3. admin: `GET /api/audit?status=403` → 200** (усі заборонені спроби доступу (ADMIN теж має доступ до журналу))
+
+![3](screenshots/lab10/03.png)
+
+**4. user: `GET /api/audit/me` → 200** (user бачить лише власні записи)
+
+![4](screenshots/lab10/04.png)
+
+**5. user: `GET /api/audit` → 403** (чужий журнал для USER заборонено)
+
+![5](screenshots/lab10/05.png)
 
 ---
 
@@ -636,7 +725,8 @@ Turism_APP/
         ├── db/migration/                 # SQL-міграції Flyway
         │   ├── V1__create_tables.sql
         │   ├── V2__insert_sample_data.sql
-        │   └── V3__add_audit_columns.sql      # поля аудиту (лаба №4)
+        │   ├── V3__add_audit_columns.sql      # поля аудиту (лаба №4)
+        │   └── V4__create_audit_log.sql       # журнал аудиту (лаба №10)
         └── static/index.html             # головна сторінка
 src/test/java/org/example/turism_app/
 └── security/TripAccessTest.java          # 10 JUnit-тестів доступу (лаба №7)

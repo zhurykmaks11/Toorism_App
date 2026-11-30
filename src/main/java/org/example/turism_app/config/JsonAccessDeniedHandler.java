@@ -32,7 +32,7 @@ public class JsonAccessDeniedHandler implements AccessDeniedHandler {
             message = "Відсутній або недійсний CSRF-токен: передайте значення cookie XSRF-TOKEN у заголовку X-XSRF-TOKEN";
         } else {
             message = "Доступ заборонено: користувач " + currentUser() + " не має права виконувати "
-                    + request.getMethod() + ". " + requiredRoles(request.getMethod());
+                    + request.getMethod() + ". " + requiredRoles(request.getMethod(), request.getRequestURI());
         }
         SecurityErrorWriter.write(request, response, HttpStatus.FORBIDDEN, message);
     }
@@ -50,7 +50,10 @@ public class JsonAccessDeniedHandler implements AccessDeniedHandler {
         return auth.getName() + " (" + roles + ")";
     }
 
-    private static String requiredRoles(String method) {
+    private static String requiredRoles(String method, String uri) {
+        if (uri.startsWith("/api/audit")) {
+            return "Журнал аудиту доступний лише ролям ADMIN і SUPERADMIN (власні записи: GET /api/audit/me)";
+        }
         return switch (method) {
             case "POST", "PUT", "PATCH" -> "Потрібна роль ADMIN або SUPERADMIN";
             case "DELETE" -> "Потрібна роль SUPERADMIN";
