@@ -11,7 +11,95 @@
 | №5 | Multi-user | `lab5-web-security` |
 | №6 | Annotations | `lab6-web-security` |
 | №7 | Access testing | `lab7-web-security` |
-| **№8** | **JWT** | **`lab8-web-security`** |
+| №8 | JWT | `lab8-web-security` |
+| **№9** | **JWT Impl** | **`lab9-web-security`** |
+
+---
+
+## Що зроблено в лабораторній №9: JWT Impl
+
+Запити в **Postman з JWT-токеном** (*Authorization → Bearer Token*) до різних маршрутів від імені користувачів з різними ролями (authorities). Токен видає `POST /api/auth/authenticate` (лаба №8). Роль записана в токені в полі `authorities`, і за нею Spring Security вирішує, чи пустити запит.
+
+| Користувач | Роль у токені | Що дозволено |
+|---|---|---|
+| `user` / `user123` | `["USER"]` | читання, відмітка місця відвіданим |
+| `admin` / `admin123` | `["ADMIN"]` | + створення і редагування |
+| `superadmin` / `superadmin123` | `["SUPERADMIN"]` | + видалення |
+
+Колекція: **`postman/Travel-Planner-JWT-Impl.postman_collection.json`**.
+1. Папка **«Вхід»** отримує токени трьох користувачів і зберігає їх у змінних колекції.
+2. Папка **«Запити з JWT»** містить 10 запитів з токеном у вкладці *Authorization → Bearer Token*.
+
+| № | Токен | Запит | Відповідь | Що показує |
+|---|---|---|---|---|
+| 01 | user | `GET /api/trips` | 200 | USER читає подорожі |
+| 02 | user | `GET /api/trips/1/destinations` | 200 | USER читає міста (анотація `@PreAuthorize`) |
+| 03 | user | `POST /api/trips` | **403** | USER не може створювати |
+| 04 | user | `PATCH /api/places/5/visit` | 200 | USER відмічає місце відвіданим (анотація з лаби №6) |
+| 05 | admin | `POST /api/trips` | 201 | ADMIN створює подорож |
+| 06 | admin | `PUT /api/trips/{id}` | 200 | ADMIN редагує |
+| 07 | admin | `DELETE /api/trips/{id}` | **403** | ADMIN не може видаляти |
+| 08 | superadmin | `POST /api/trips/{id}/destinations` | 201 | SUPERADMIN додає місто |
+| 09 | superadmin | `DELETE /api/trips/{id}` | 204 | SUPERADMIN видаляє |
+| 10 | підроблений токен | `GET /api/trips` | **401** | без дійсного JWT доступу немає |
+
+### Отримання токенів
+
+Перед запитами отримуємо JWT для кожного користувача (`POST /api/auth/authenticate`):
+
+**user** → токен з роллю `USER`
+
+![login-user](screenshots/lab9/login-user.png)
+
+**admin** → токен з роллю `ADMIN`
+
+![login-admin](screenshots/lab9/login-admin.png)
+
+**superadmin** → токен з роллю `SUPERADMIN`
+
+![login-superadmin](screenshots/lab9/login-superadmin.png)
+
+### Скріншоти: 10 запитів з JWT
+
+**1. user: `GET /api/trips` → 200** (USER читає подорожі)
+
+![01](screenshots/lab9/01.png)
+
+**2. user: `GET /api/trips/1/destinations` → 200** (USER читає міста (анотація `@PreAuthorize`))
+
+![02](screenshots/lab9/02.png)
+
+**3. user: `POST /api/trips` → 403** (USER не може створювати)
+
+![03](screenshots/lab9/03.png)
+
+**4. user: `PATCH /api/places/5/visit` → 200** (USER відмічає місце відвіданим (анотація з лаби №6))
+
+![04](screenshots/lab9/04.png)
+
+**5. admin: `POST /api/trips` → 201** (ADMIN створює подорож)
+
+![05](screenshots/lab9/05.png)
+
+**6. admin: `PUT /api/trips/{id}` → 200** (ADMIN редагує)
+
+![06](screenshots/lab9/06.png)
+
+**7. admin: `DELETE /api/trips/{id}` → 403** (ADMIN не може видаляти)
+
+![07](screenshots/lab9/07.png)
+
+**8. superadmin: `POST /api/trips/{id}/destinations` → 201** (SUPERADMIN додає місто)
+
+![08](screenshots/lab9/08.png)
+
+**9. superadmin: `DELETE /api/trips/{id}` → 204** (SUPERADMIN видаляє)
+
+![09](screenshots/lab9/09.png)
+
+**10. підроблений токен: `GET /api/trips` → 401** (без дійсного JWT доступу немає)
+
+![10](screenshots/lab9/10.png)
 
 ---
 
