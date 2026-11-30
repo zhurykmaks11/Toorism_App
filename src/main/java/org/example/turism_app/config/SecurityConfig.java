@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.example.turism_app.security.JwtAuthenticationFilter;
 import org.example.turism_app.security.JwtService;
+import org.example.turism_app.service.AuditService;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -62,7 +63,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JsonAuthenticationEntryPoint authenticationEntryPoint,
                                                    JsonAccessDeniedHandler accessDeniedHandler,
-                                                   JwtService jwtService) throws Exception {
+                                                   JwtService jwtService,
+                                                   AuditService auditService) throws Exception {
         http
                 // ---------- CSRF ----------
                 // Токен зберігається в cookie XSRF-TOKEN (httpOnly=false, щоб клієнт міг його прочитати)
@@ -109,7 +111,7 @@ public class SecurityConfig {
                 )
 
                 // Журнал аудиту — обгортає всю перевірку безпеки, тому бачить фінальний код відповіді
-                .addFilterBefore(new AuditLogFilter(), CsrfFilter.class)
+                .addFilterBefore(new AuditLogFilter(auditService), CsrfFilter.class)
                 // Видає cookie XSRF-TOKEN у кожній відповіді (Spring Security 6+ створює токен "ліниво")
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
                 // Лаба №8: вхід за заголовком "Authorization: Bearer <JWT>"

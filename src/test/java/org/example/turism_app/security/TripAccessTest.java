@@ -7,6 +7,7 @@ import org.example.turism_app.controller.TripController;
 import org.example.turism_app.dto.TripRequest;
 import org.example.turism_app.dto.TripResponse;
 import org.example.turism_app.model.TripStatus;
+import org.example.turism_app.service.AuditService;
 import org.example.turism_app.service.TripService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -78,6 +79,10 @@ class TripAccessTest {
 
     @MockitoBean
     private TripService tripService;
+
+    /** Лаба №10: журнал аудиту пише в БД, у тесті без бази підміняємо заглушкою. */
+    @MockitoBean
+    private AuditService auditService;
 
     @BeforeEach
     void setUp() {
